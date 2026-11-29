@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 namespace controls {
+constexpr int verbSevens=6;
 constexpr int woodenChest=15;
 constexpr int woodenChestModelMax=16;
 constexpr int modelCount=16;
@@ -10,7 +11,7 @@ inline constexpr std::array<float,6> widthDefaults{.5f,.5f,1.f,.5f,.5f,1.f};
 inline juce::String widthId(int index) { return "srsly3_"+juce::String(index); }
 constexpr std::array<const char*,modelCount> models{"kRockstar2","kRockstar","kCyberCity","VerbThic","kWoodRoom","MV2","VerbSevens","kStation","kGuitarHall2","kCathedral5","kBeyond","kPlate140","kPlate240","Echojam","ClearCoat","WoodenChest"};
 inline juce::String modelName(int model) { return models[static_cast<size_t>(model)]; }
-inline int count(int model) { constexpr std::array<int,modelCount> counts{5,4,3,5,6,5,0,6,6,6,6,5,5,4,2,3}; return counts[static_cast<size_t>(model)]; }
+inline int count(int model) { constexpr std::array<int,modelCount> counts{5,4,3,5,6,5,1,6,6,6,6,5,5,4,2,3}; return counts[static_cast<size_t>(model)]; }
 inline juce::String prefix(int model) { constexpr std::array<const char*,modelCount> prefixes{"krock2_","krock_","kcyber_","thic_","wood_","mv2_","sevens_","station_","guitar2_","cathedral5_","beyond_","plate140_","plate240_","echojam_","clearcoat_","woodenchest_"}; return prefixes[static_cast<size_t>(model)]; }
 inline juce::String id(int model,int index) { return prefix(model)+juce::String(index); }
 inline juce::String matchId(int model) { return prefix(model)+"matchEnabled"; }
@@ -28,6 +29,7 @@ inline bool isStepped(int model,int index) { return model==woodenChest && index=
 inline int latency(int) { return 0; }
 inline juce::StringArray choices() { juce::StringArray result; for(auto* name:models) result.add(name); return result; }
 inline const char* name(int model,int index) {
+    if(model==verbSevens) return "Feedback";
     if(model==woodenChest) { constexpr std::array<const char*,3> names{"Model","Resonance","Depth"}; return names[static_cast<size_t>(index)]; }
     if(model==14) { constexpr std::array<const char*,2> names{"Select","Dry/Wet"}; return names[static_cast<size_t>(index)]; }
     if(model==13) { constexpr std::array<const char*,4> names{"Select","Regen","Speed","Dry/Wet"}; return names[static_cast<size_t>(index)]; }
@@ -54,6 +56,7 @@ inline juce::String defaultsText(int model) {
     return text;
 }
 inline juce::String tip(int model,int index) {
+    if(model==verbSevens) return "Return a percentage of the VerbSevens output to its input. Higher settings can extend the tail. Default 0%.";
     if(isStepped(model,index)) return "Select one of 17 WoodenChest models, numbered 0–16. Default 0.";
     if((model==13 || model==14) && index==0) return "Original pattern selector: 17 positions (0-16), using the native continuous 0-1 mapping. Default 50%.";
     if(model==13 && index==2) return "Original echo speed mapping. Default 50%; normalized control, not a millisecond or tempo readout.";

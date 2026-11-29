@@ -7,7 +7,7 @@
 #include "VerbThicEngine.h"
 #include "kWoodRoomEngine.h"
 #include "MV2Engine.h"
-#include "VerbSevensEngine.h"
+#include "VerbSevensFeedback.h"
 #include "kStationEngine.h"
 #include "kGuitarHall2Engine.h"
 #include "kCathedral5Engine.h"
@@ -84,7 +84,10 @@ public:
         for(int model:{0,1}) addLink(model);
         for(int model:{0,1}) addComparison(model);
         for(int model:{0,1}) addTrims(model);
-        for(int model=2;model<controls::woodenChest;++model) { addBank(model); addLink(model); addComparison(model); addTrims(model); }
+        for(int model=2;model<controls::woodenChest;++model) {
+            if(model!=controls::verbSevens) addBank(model);
+            addLink(model); addComparison(model); addTrims(model);
+        }
         p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"reverbEnabled",1},"Reverb stage enabled",true));
         p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"srsly3Enabled",1},"Srsly3 stage enabled",false));
         for(int i=0;i<6;++i) {
@@ -96,6 +99,7 @@ public:
         }
         addBank(controls::woodenChest);addLink(controls::woodenChest);
         addComparison(controls::woodenChest);addTrims(controls::woodenChest);
+        addBank(controls::verbSevens);
         return p;
     }
     int selectedModel() const { return juce::jlimit(0,controls::modelCount-1,juce::roundToInt(modelValue->load())); }
@@ -383,7 +387,7 @@ private:
     VerbThicEngine engine3;
     kWoodRoomEngine engine4;
     MV2Engine engine5;
-    VerbSevensEngine engine6;
+    VerbSevensFeedback engine6;
     kStationEngine engine7;
     kGuitarHall2Engine engine8;
     kCathedral5Engine engine9;

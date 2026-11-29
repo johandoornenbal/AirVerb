@@ -31,7 +31,7 @@ including the reverb feedback, room tone, downsampling, distance and dry/wet mix
 | VerbThic | Replace, Derez, Filter, Wider, Dry/Wet | 50%, 100%, 100%, 0%, 100% |
 | kWoodRoom | Regen, Derez, Filter, Early RF, Position, Dry/Wet | 50%, 50%, 25%, 50%, 75%, 50% |
 | MV2 | Depth, Bright, Regen, Output, Dry/Wet | 50%, 50%, 50%, 100%, 100% |
-| VerbSevens | No native parameters | Original fixed reverb |
+| VerbSevens | Feedback | 0% |
 | kStation | Regen, Derez, Filter, Early RF, Position, Dry/Wet | 50%, 50%, 50%, 50%, 90%, 50% |
 | kGuitarHall2 | Regen, Derez, Filter, Early RF, Position, Dry/Wet | All 50% |
 | kCathedral5 | Regen, Derez, Filter, Early RF, Position, Dry/Wet | Filter 24%; others 50% |
@@ -69,9 +69,12 @@ Relearn matching after changing either stage's controls or switches. Learned
 matches remain per reverb model; Srsly3's stage settings are shared. Srsly3 Level
 is the original native control, separate from wrapper Output trim.
 
-VerbSevens has no native parameters; its interface keeps the original fixed
-processing and offers only wrapper trims, LUFS matching and A/B. MV2 Output is
-its original gain, independent of the wrapper Output trim.
+VerbSevens Feedback returns a percentage of each channel’s reverb output to its
+input on the next sample. At the default of 0% you hear the original fixed
+VerbSevens. The return is bounded to full scale before applying the percentage.
+LUFS matching measures the resulting signal with feedback active, so relearn the
+match after adjusting Feedback. MV2 Output is its original gain, independent of
+the wrapper Output trim.
 
 The plates retain their original Input pad and Wetness law. Native Input is
 independent of wrapper Input trim. Wetness at 0% is dry, 50% is full dry plus

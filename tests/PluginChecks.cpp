@@ -36,7 +36,7 @@ template<class Engine,class T> void compare(juce::AudioProcessor& p,int model,do
     p.setRateAndBufferSizeDetails(rate,513); p.prepareToPlay(rate,513);
     auto referenceInstance=std::make_unique<Engine>(); auto& reference=*referenceInstance; reference.reset(rate);
     for(int i=0;i<controls::count(model);++i) {
-        const auto value=static_cast<float>((i*3+4)%11)*.1f;
+        const auto value=model==controls::verbSevens?0.f:static_cast<float>((i*3+4)%11)*.1f;
         parameter(p,controls::id(model,i)).setValueNotifyingHost(value); reference.setParameter(i,parameter(p,controls::id(model,i)).getValue());
     }
     auto width=std::make_unique<Srsly3Engine>(); width->reset(rate);
@@ -67,6 +67,54 @@ template<class Engine,class T> void compare(juce::AudioProcessor& p,int model,do
             require(std::isfinite(b.getSample(c,i)) && b.getSample(c,i)==expected.getSample(c,i),"Wrapper altered engine output at unity trims");
     }
     require(p.getLatencySamples()==controls::latency(model),"Wrong host latency"); p.releaseResources();
+}
+template<class T> void feedbackCheck(juce::AudioProcessor& p) {
+    constexpr auto model=controls::verbSevens;
+    select(p,model);
+    auto& feedback=parameter(p,controls::id(model,0));
+    feedback.setValueNotifyingHost(1.f);
+    parameter(p,"reverbEnabled").setValueNotifyingHost(1.f);
+    parameter(p,"srsly3Enabled").setValueNotifyingHost(0.f);
+    p.setProcessingPrecision(std::is_same_v<T,float>?juce::AudioProcessor::singlePrecision:juce::AudioProcessor::doublePrecision);
+    p.prepareToPlay(48000.,513);
+    auto expected=std::make_unique<VerbSevensEngine>();
+    auto dryLoop=std::make_unique<VerbSevensEngine>();
+    expected->reset(48000.); dryLoop->reset(48000.);
+    double previousL=0.,previousR=0.,difference=0.;
+    juce::MidiBuffer midi;
+    int sample=0;
+    for(int block=0;block<200;++block) {
+        const int n=block%2==0?513:37;
+        juce::AudioBuffer<T> audio(2,n);
+        for(int i=0;i<n;++i,++sample) {
+            const T inputL=sample<6000?static_cast<T>(.6*std::sin(.04*sample)):T{};
+            const T inputR=sample<6000?static_cast<T>(.3*std::sin(.07*sample)):T{};
+            audio.setSample(0,i,inputL); audio.setSample(1,i,inputR);
+        }
+        auto input=audio;
+        p.processBlock(audio,midi);
+        for(int i=0;i<n;++i) {
+            T plainL=input.getSample(0,i),plainR=input.getSample(1,i);
+            T left=static_cast<T>(plainL+previousL),right=static_cast<T>(plainR+previousR);
+            T* wet[]{&left,&right};
+            T* plain[]{&plainL,&plainR};
+            if constexpr(std::is_same_v<T,float>) {
+                expected->processReplacing(wet,wet,1);
+                dryLoop->processReplacing(plain,plain,1);
+            } else {
+                expected->processDoubleReplacing(wet,wet,1);
+                dryLoop->processDoubleReplacing(plain,plain,1);
+            }
+            require(std::isfinite(left) && std::isfinite(right),"VerbSevens feedback became non-finite");
+            require(left==audio.getSample(0,i) && right==audio.getSample(1,i),"VerbSevens feedback did not return the previous stereo output");
+            previousL=std::clamp(static_cast<double>(left),-1.,1.);
+            previousR=std::clamp(static_cast<double>(right),-1.,1.);
+            difference=std::max(difference,std::abs(static_cast<double>(left)-plainL));
+        }
+    }
+    require(difference>1.e-5,"VerbSevens feedback did not change the signal");
+    p.releaseResources();
+    feedback.setValueNotifyingHost(0.f);
 }
 struct HostObserver:juce::AudioProcessorParameter::Listener {
     int values=0,begins=0,ends=0;
@@ -192,7 +240,7 @@ int main() try {
     juce::ScopedJuceInitialiser_GUI init;
     std::unique_ptr<juce::AudioProcessor> p(createPluginFilter());
     require(parameter(*p,"model").getValue()==0,"kRockstar2 is not the default");
-    require(p->getParameters().size()==160,"Unexpected parameter layout");
+    require(p->getParameters().size()==161,"Unexpected parameter layout");
     require(parameter(*p,"reverbEnabled").getValue()==1.f && parameter(*p,"srsly3Enabled").getValue()==0.f,"Wrong stage defaults");
     juce::StringArray originalIds;
     for(int model:{0,1}) for(int i=0;i<controls::count(model);++i) originalIds.add(controls::id(model,i));
@@ -204,7 +252,8 @@ int main() try {
     originalIds.add(controls::linkId(2)); originalIds.add(controls::matchId(2)); originalIds.add(controls::originalId(2));
     originalIds.add(controls::inputId(2)); originalIds.add(controls::outputId(2));
     for(int model=3;model<13;++model) {
-        for(int i=0;i<controls::count(model);++i) originalIds.add(controls::id(model,i));
+        if(model!=controls::verbSevens)
+            for(int i=0;i<controls::count(model);++i) originalIds.add(controls::id(model,i));
         originalIds.add(controls::linkId(model)); originalIds.add(controls::matchId(model)); originalIds.add(controls::originalId(model));
         originalIds.add(controls::inputId(model)); originalIds.add(controls::outputId(model));
     }
@@ -212,6 +261,7 @@ int main() try {
     for(int i=0;i<originalIds.size();++i) require(dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[i])->paramID==originalIds[i],"Existing parameter index changed");
     require(dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[151])->paramID==controls::widthId(5),
             "WoodenChest changed the previous Srsly3 parameter indices");
+    require(p->getParameters().getLast()==&parameter(*p,controls::id(controls::verbSevens,0)),"Feedback must append to the parameter layout");
     require(parameter(*p,controls::id(controls::woodenChest,0)).getNumSteps()==17,"WoodenChest Model is not stepped");
     // All native defaults and the public parameter layout are explicit.
     require(p->getName()=="AirVerb Studio","Wrong plugin identity");
@@ -262,6 +312,7 @@ int main() try {
         compare<kRockstar2Engine,double>(*p,0,rate,false,false);
     }
     parameter(*p,"reverbEnabled").setValueNotifyingHost(1.f); parameter(*p,"srsly3Enabled").setValueNotifyingHost(0.f);
+    feedbackCheck<float>(*p); feedbackCheck<double>(*p);
     meterChecks(); trimChecks();
     for(int i=0;i<6;++i) parameter(*p,controls::widthId(i)).setValueNotifyingHost(controls::widthDefaults[static_cast<size_t>(i)]);
     UI ui(*p);
