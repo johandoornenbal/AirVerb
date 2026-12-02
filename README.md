@@ -113,7 +113,7 @@ No limiter or extra gain normalization is added.
 2. Click **Learn Match**, then **Finish Learning** after at least three seconds
    of accepted audio. Learning completes automatically at fifteen accepted seconds.
 3. **Match ON** applies the learned fixed compensation; **Match OFF** disables it.
-4. Compare **A: Original** with **B: Processed** using the short crossfade.
+4. Compare **Listen: Original** with **Listen: Processed** using the short crossfade.
 
 The applied adjustment is displayed in dB, with measured input and processed LUFS
 underneath. Analysis uses stereo BS.1770 K-weighting, 400 ms windows, 100 ms
@@ -135,6 +135,24 @@ input and suspends native processing and learning. No algorithm reports a
 fixed latency. Native room-tone generation and regeneration have no fixed silence
 cutoff, so the VST3 reports an unlimited tail; choose the desired tail duration
 when exporting offline. Delay-buffer history is not serialized in sessions.
+
+## Settings A/B and blind comparison
+
+Set up a sound and learn its LUFS match if desired, then click **Save A**.
+Repeat for **Save B**. Click **A** or **B** to switch between the snapshots.
+Each snapshot includes the selected reverb model, the reverb and Srsly3
+settings and enable switches, and each model's learned LUFS compensation and
+Match ON/OFF state.
+Saving to an occupied slot replaces that snapshot.
+
+With both slots saved, **Blind Compare** randomly assigns A and B to buttons
+**1** and **2** with equal odds for either assignment, then starts playback of
+slot **1**. The assignment stays fixed while you switch between the two
+numbered buttons. Only **1**, **2**, and **Reveal** are visible. **Reveal**
+restores the interface, highlights the active A/B slot, and keeps it playing.
+Each new blind session draws a fresh assignment.
+
+The DAW project saves both snapshots. Projects reopen in the normal view.
 
 ## Existing sessions
 
